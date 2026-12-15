@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     db_password: SecretStr
     db_ssl_mode: str = "require"
     db_timeout: int = Field(default=30, gt=0)
+    background_jobs_enabled: bool = True
 
     sql_max_rows: int = Field(
         default=300,

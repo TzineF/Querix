@@ -2,22 +2,20 @@ import asyncio
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from backend.config import get_settings
 from backend.auth.dependencies import (
     AuthenticatedUser,
     get_current_user
 )
-
 from backend.workers.schemas import (
     JobRequest,
     JobResponse,
     JobStatusResponse
 )
-
 from backend.workers.service import (
     submit_job,
     get_job_status
 )
-
 from backend.security.rate_limit import enforce_rate_limit
 
 
@@ -38,8 +36,13 @@ async def create_job(
     current_user: AuthenticatedUser = Depends(get_current_user)
 ):
 
-    try:
+    if not get_settings().background_jobs_enabled:
+        raise HTTPException(
+            status_code=503,
+            detail="Background jobs are unavailable in the hosted demo."
+        )
 
+    try:
         return await asyncio.to_thread(
             submit_job,
             request,
@@ -47,7 +50,6 @@ async def create_job(
         )
 
     except Exception:
-
         raise HTTPException(
             status_code=503,
             detail="Unable to submit background job"
@@ -64,7 +66,6 @@ async def retrieve_job_status(
 ):
 
     try:
-
         result = await asyncio.to_thread(
             get_job_status,
             job_id,
@@ -72,14 +73,12 @@ async def retrieve_job_status(
         )
 
     except Exception:
-
         raise HTTPException(
             status_code=503,
             detail="Unable to retrieve job status"
         )
 
     if result is None:
-
         raise HTTPException(
             status_code=404,
             detail="Job not found"
