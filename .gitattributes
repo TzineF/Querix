@@ -1,0 +1,36 @@
+# Python
+*.py linguist-language=Python linguist-detectable=true
+
+# TypeScript
+*.ts linguist-language=TypeScript linguist-detectable=true
+*.tsx linguist-language=TypeScript linguist-detectable=true
+
+# JavaScript
+*.js linguist-language=JavaScript linguist-detectable=true
+*.mjs linguist-language=JavaScript linguist-detectable=true
+
+# CSS
+*.css linguist-language=CSS linguist-detectable=true
+
+# HTML
+*.html linguist-language=HTML linguist-detectable=true
+
+# SQL
+*.sql linguist-language=SQL linguist-detectable=true
+
+# Docker
+**/Dockerfile linguist-language=Dockerfile linguist-detectable=true
+
+# YAML
+*.yml linguist-language=YAML linguist-detectable=true
+*.yaml linguist-language=YAML linguist-detectable=true
+
+# TOML
+*.toml linguist-language=TOML linguist-detectable=true
+
+# Exclude generated files and dependencies
+**/node_modules/** linguist-vendored=true
+**/.venv/** linguist-vendored=true
+**/.next/** linguist-generated=true
+**/package-lock.json linguist-generated=true
+uv.lock linguist-generated=true
