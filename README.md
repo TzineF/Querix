@@ -666,4 +666,5 @@ Please report security problems privately to the maintainer instead of opening a
 
 ## License
 
-No license has been added yet, so all rights are reserved by default.
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
