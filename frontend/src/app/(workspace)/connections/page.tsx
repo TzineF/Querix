@@ -11,6 +11,7 @@ import {
 import { authClient } from "@/lib/auth/client";
 import { useConnectionStatus } from "@/hooks/use-monitoring";
 
+import { ConnectionForm } from "@/components/connections/connection-form";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -75,9 +76,11 @@ export default function ConnectionsPage() {
         </h1>
 
         <p className="mt-1 text-sm text-muted-foreground">
-          Monitor your configured database connection.
+          Connect your own PostgreSQL database and check its status.
         </p>
       </div>
+
+      <ConnectionForm userId={session.user.id} />
 
       <Card className="gap-5 p-6">
 

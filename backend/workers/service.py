@@ -49,7 +49,10 @@ def submit_job(
         execute_query_task.apply_async(
             kwargs={
                 "question": request.question,
-                "max_retries": request.max_retries
+                "max_retries": request.max_retries,
+                # The worker loads the credentials itself, so they are
+                # never written to Redis.
+                "user_id": user_id
             },
             task_id=job_id,
             countdown=request.delay_seconds

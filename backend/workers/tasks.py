@@ -5,18 +5,45 @@ from datetime import datetime, timezone
 from backend.workers.celery_app import celery_app
 from backend.agent.service import run_agent
 from backend.api.schemas import QueryResponse
+from backend.connections.service import load_target
+from backend.connections.target import use_target
+from backend.database.session import AsyncSessionLocal, engine
+
+
+async def run_for_user(
+    question: str,
+    max_retries: int,
+    user_id: str
+):
+
+    try:
+        async with AsyncSessionLocal() as db:
+            target = await load_target(db, user_id)
+
+    finally:
+        # Each task has its own event loop, and pooled asyncpg
+        # connections cannot be reused across loops.
+        await engine.dispose()
+
+    with use_target(target):
+        return await run_agent(
+            question=question,
+            max_retries=max_retries
+        )
 
 
 @celery_app.task(name="sqlagent.execute_query")
 def execute_query_task(
     question: str,
+    user_id: str,
     max_retries: int = 2
 ):
 
     result = asyncio.run(
-        run_agent(
+        run_for_user(
             question=question,
-            max_retries=max_retries
+            max_retries=max_retries,
+            user_id=user_id
         )
     )
 

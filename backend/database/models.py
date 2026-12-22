@@ -144,3 +144,29 @@ class AuditLog(Base):
         DateTime(timezone=True),
         server_default=func.now()
     )
+
+
+class UserConnection(Base):
+
+    __tablename__ = "user_connections"
+
+    # One database per user.
+    user_id: Mapped[str] = mapped_column(
+        String(255),
+        primary_key=True
+    )
+
+    host: Mapped[str] = mapped_column(String(255))
+
+    port: Mapped[int]
+
+    database: Mapped[str] = mapped_column(String(63))
+
+    username: Mapped[str] = mapped_column(String(255))
+
+    password_encrypted: Mapped[str] = mapped_column(Text)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )

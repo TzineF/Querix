@@ -22,7 +22,13 @@ from backend.conversations.service import (
     save_query_turn
 )
 
-from backend.schema.service import load_schema
+from backend.connections.service import get_database_target
+from backend.connections.target import DatabaseTarget, use_target
+
+from backend.schema.service import (
+    DatabaseUnavailableError,
+    load_schema
+)
 from backend.schema.prompt import render_schema
 from backend.workspace.service import record_audit
 
@@ -41,15 +47,15 @@ async def health_check():
     return {"status": "healthy"}
 
 
-@router.get(
-    "/schema",
-    dependencies=[Depends(get_current_user)]
-)
-async def get_database_schema():
+@router.get("/schema")
+async def get_database_schema(
+    target: DatabaseTarget | None = Depends(get_database_target)
+):
 
     try:
 
-        tables = await asyncio.to_thread(load_schema)
+        with use_target(target):
+            tables = await asyncio.to_thread(load_schema)
 
         return {
             "schema": render_schema(tables),
@@ -58,6 +64,12 @@ async def get_database_schema():
                 for table in tables
             ]
         }
+
+    except DatabaseUnavailableError as exc:
+
+        logger.warning("Connected database unavailable", exc_info=True)
+
+        raise HTTPException(status_code=502, detail=str(exc))
 
     except Exception:
 
@@ -78,7 +90,8 @@ async def query_database(
     request: QueryRequest,
     db: AsyncSession = Depends(get_db),
     agent_service=Depends(get_agent_service),
-    current_user: AuthenticatedUser = Depends(get_current_user)
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    target: DatabaseTarget | None = Depends(get_database_target)
 ):
 
     try:
@@ -129,7 +142,8 @@ async def query_database(
                 conversation_history
             )
 
-        result = await agent_service(**agent_args)
+        with use_target(target):
+            result = await agent_service(**agent_args)
 
         generation = result.get("generation")
 
@@ -198,6 +212,12 @@ async def query_database(
     except HTTPException:
 
         raise
+
+    except DatabaseUnavailableError as exc:
+
+        logger.warning("Connected database unavailable", exc_info=True)
+
+        raise HTTPException(status_code=502, detail=str(exc))
 
     except Exception:
 

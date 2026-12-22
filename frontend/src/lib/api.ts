@@ -13,6 +13,8 @@ import type {
   HistoryResponse,
   HistoryFilters,
   DashboardResponse,
+  ConnectionInfo,
+  ConnectionSave,
   ConnectionStatus,
   ApplicationSettings,
   SavedQuery,
@@ -21,9 +23,13 @@ import type {
 } from "@/types/api";
 
 
-const API_URL =
+const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
-  "http://127.0.0.1:8000";
+  "http://127.0.0.1:8000"
+)
+  // Paths below already include /api/v1, so accept a URL with or without it.
+  .replace(/\/+$/, "")
+  .replace(/\/api\/v1$/, "");
 
 
 export class ApiError extends Error {
@@ -55,6 +61,13 @@ async function apiRequest<T>(
     ...options,
     headers,
     cache: "no-store",
+  }).catch(() => {
+    // fetch only rejects when no readable response arrived: the server is
+    // down, the API URL is wrong, or CORS blocked it.
+    throw new ApiError(
+      0,
+      `Cannot reach the API at ${API_URL}. The server may be down or may not allow requests from this site.`
+    );
   });
 
   if (!response.ok) {
@@ -164,6 +177,31 @@ export const api = {
   getDashboard(token: string) {
     return apiRequest<DashboardResponse>(
       "/api/v1/dashboard", token
+    );
+  },
+
+  getConnection(token: string) {
+    return apiRequest<ConnectionInfo>(
+      "/api/v1/connections", token
+    );
+  },
+
+  saveConnection(request: ConnectionSave, token: string) {
+    return apiRequest<ConnectionInfo>(
+      "/api/v1/connections", token,
+      {
+        method: "POST",
+        body: JSON.stringify(request),
+      }
+    );
+  },
+
+  deleteConnection(token: string) {
+    return apiRequest<{ deleted: boolean }>(
+      "/api/v1/connections", token,
+      {
+        method: "DELETE",
+      }
     );
   },
 

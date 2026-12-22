@@ -33,12 +33,15 @@ import {
   useConversationMessages,
 } from "@/hooks/use-conversations";
 
+import { useSchema } from "@/hooks/use-schema";
+
 import { QueryResult } from "@/components/results/query-result";
 
 import type {
   Message,
   QueryResponse,
   ExecutionResult,
+  SchemaTable,
 } from "@/types/api";
 
 interface ChatTurn {
@@ -59,23 +62,32 @@ interface SavedAnswer {
   retry_count?: number;
 }
 
-const suggestions = [
-  {
-    icon: Database,
-    title: "Explore customers",
-    question: "How many customers are from Bangladesh?",
-  },
-  {
-    icon: ChartNoAxesColumn,
-    title: "Analyze revenue",
-    question: "Show monthly revenue.",
-  },
-  {
-    icon: Table2,
-    title: "Explore products",
-    question: "List the top five products.",
-  },
-];
+function buildSuggestions(tables: SchemaTable[]) {
+  if (tables.length === 0) {
+    return [];
+  }
+
+  const pick = (index: number) =>
+    tables[index % tables.length].name;
+
+  return [
+    {
+      icon: Database,
+      title: "Count records",
+      question: `How many rows are in ${pick(0)}?`,
+    },
+    {
+      icon: Table2,
+      title: "Preview a table",
+      question: `Show 10 rows from ${pick(1)}.`,
+    },
+    {
+      icon: ChartNoAxesColumn,
+      title: "Summarize data",
+      question: `Summarize the data in ${pick(2)}.`,
+    },
+  ];
+}
 
 function restoreTurns(
   messages: Message[],
@@ -153,6 +165,9 @@ function ConversationChat({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+
+  const { data: schema } = useSchema();
+  const suggestions = buildSuggestions(schema?.tables ?? []);
 
   const [question, setQuestion] = useState("");
   const [pendingTurn, setPendingTurn] =

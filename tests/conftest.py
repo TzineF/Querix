@@ -3,6 +3,7 @@ import pytest
 from unittest.mock import MagicMock, AsyncMock
 
 from backend.app import app
+from backend.connections.service import get_database_target
 from backend.database.session import get_db
 
 
@@ -28,11 +29,14 @@ def mock_api_database(request):
     previous = app.dependency_overrides.get(get_db)
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_database_target] = lambda: None
 
     try:
         yield db
 
     finally:
+
+        app.dependency_overrides.pop(get_database_target, None)
 
         if previous is None:
             app.dependency_overrides.pop(get_db, None)

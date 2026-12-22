@@ -9,6 +9,7 @@ from backend.auth.routes import router as auth_router
 from backend.workers.routes import router as worker_router
 from backend.conversations.routes import router as conversation_router
 from backend.history.routes import router as history_router
+from backend.connections.routes import router as connection_router
 from backend.connections.monitoring import router as monitoring_router
 from backend.workspace.routes import router as workspace_router
 
@@ -51,6 +52,7 @@ app.include_router(conversation_router)
 app.include_router(auth_router)
 app.include_router(worker_router)
 app.include_router(history_router)
+app.include_router(connection_router)
 app.include_router(monitoring_router)
 app.include_router(workspace_router)
 

@@ -24,6 +24,15 @@ class Settings(BaseSettings):
         le=10000
     )
 
+    # User-supplied databases
+
+    # Generate with: python -c "from cryptography.fernet import Fernet;
+    # print(Fernet.generate_key().decode())"
+    credentials_encryption_key: SecretStr | None = None
+
+    # Only for local development: lets users reach localhost and private IPs.
+    allow_private_db_hosts: bool = False
+
     # Application database
 
     app_db_host: str = "localhost"
@@ -71,7 +80,8 @@ class Settings(BaseSettings):
     def allowed_origins(self) -> list[str]:
 
         return [
-            origin.strip()
+            # Browsers never send a trailing slash in Origin.
+            origin.strip().rstrip("/")
             for origin in self.cors_origins.split(",")
             if origin.strip()
         ]

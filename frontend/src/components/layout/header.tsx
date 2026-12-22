@@ -16,10 +16,17 @@ import {
 import { useState } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { navigation } from "@/lib/navigation";
+import { authClient } from "@/lib/auth/client";
+import { useConnection } from "@/hooks/use-monitoring";
 
 export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+
+  const { data: session } = authClient.useSession();
+  const { data: connection } = useConnection(
+    session?.user?.id ?? ""
+  );
 
   const currentPage = navigation.find(
     (item) => item.href === pathname
@@ -70,11 +77,13 @@ export function Header() {
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Database size={15} />
 
-          <span>shop</span>
+          <span>{connection?.database ?? "—"}</span>
 
-          <span className="hidden sm:inline">
-            · Not verified
-          </span>
+          {connection?.source === "demo" && (
+            <span className="hidden sm:inline">
+              · Demo
+            </span>
+          )}
         </div>
 
         <ThemeToggle />

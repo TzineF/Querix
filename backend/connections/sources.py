@@ -1,52 +1,88 @@
 from contextlib import contextmanager
 from collections.abc import Iterator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL, Engine, Connection
 from sqlalchemy.pool import NullPool
 
 from backend.config import get_settings
+from backend.connections.target import (
+    DatabaseTarget,
+    current_target,
+    resolve_host
+)
 
 
 def create_db_engine() -> Engine:
 
     settings = get_settings()
 
+    connect_args = {
+        "connect_timeout": 10,
+        "application_name": "euron-sqlagent",
+        # Server-side prepared statements break behind connection poolers.
+        "prepare_threshold": None
+    }
+
+    target = current_target()
+
+    if target is None:
+
+        target = DatabaseTarget(
+            host=settings.db_host,
+            port=settings.db_port,
+            database=settings.db_name,
+            username=settings.db_user,
+            password=settings.db_password.get_secret_value(),
+            ssl_mode=settings.db_ssl_mode
+        )
+
+    else:
+
+        # Connect to the address that was checked. The host name is still
+        # sent for SNI, which providers such as Neon need for routing.
+        connect_args["hostaddr"] = resolve_host(
+            target.host,
+            target.port,
+            allow_private=settings.allow_private_db_hosts
+        )
+
+    connect_args["sslmode"] = target.ssl_mode
+
     url = URL.create(
         drivername="postgresql+psycopg",
-        username=settings.db_user,
-        password=settings.db_password.get_secret_value(),
-        host=settings.db_host,
-        port=settings.db_port,
-        database=settings.db_name
+        username=target.username,
+        password=target.password,
+        host=target.host,
+        port=target.port,
+        database=target.database
     )
-
-    timeout_ms = settings.db_timeout * 1000
 
     return create_engine(
         url,
         poolclass=NullPool,
         hide_parameters=True,
-        connect_args={
-            "connect_timeout": 10,
-            "options": (
-                "-c default_transaction_read_only=on "
-                f"-c statement_timeout={timeout_ms}"
-            ),
-            "application_name": "euron-sqlagent",
-            "sslmode": settings.db_ssl_mode
-        }
+        connect_args=connect_args
     )
 
 
 @contextmanager
 def open_sql() -> Iterator[Connection]:
 
+    timeout_ms = get_settings().db_timeout * 1000
+
     engine = create_db_engine()
 
     try:
         with engine.connect() as conn:
             try:
+                # Set per transaction, not as startup options, because
+                # poolers such as PgBouncer reject those.
+                conn.execute(text("SET TRANSACTION READ ONLY"))
+                conn.execute(
+                    text(f"SET LOCAL statement_timeout = {timeout_ms}")
+                )
+
                 yield conn
             finally:
                 conn.rollback()

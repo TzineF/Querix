@@ -144,6 +144,22 @@ export interface DashboardResponse {
 }
 
 
+export interface ConnectionInfo {
+  source: "demo" | "user";
+  host: string | null;
+  port: number | null;
+  database: string;
+  username: string | null;
+}
+
+export interface ConnectionSave {
+  host: string;
+  port: number;
+  database: string;
+  username: string;
+  password: string;
+}
+
 export interface ConnectionStatus {
   status: "connected" | "disconnected";
   database: string;

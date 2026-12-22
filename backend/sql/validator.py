@@ -52,7 +52,29 @@ ALLOWED_FUNCTIONS = {
     "CURRENT_DATE",
     "CURRENT_TIMESTAMP",
     "CASE",
-    "IF"
+    "IF",
+
+    # sqlglot models these operators as functions
+    "AND",
+    "OR",
+    "EXISTS",
+
+    # Window functions
+    "ROW_NUMBER",
+    "RANK",
+    "DENSE_RANK",
+    "NTILE",
+    "LAG",
+    "LEAD",
+    "FIRST_VALUE",
+    "LAST_VALUE",
+
+    # sqlglot's names for STRING_AGG and TO_CHAR
+    "GROUP_CONCAT",
+    "TIME_TO_STR",
+
+    "GREATEST",
+    "LEAST"
 }
 
 
