@@ -34,6 +34,11 @@ def get_provider_config() -> ProviderConfig:
         "openrouter": (
             "OPENROUTER_API_KEY",
             "OPENROUTER_MODEL"
+        ),
+
+        "freellmapi": (
+            "FREELLMAPI_API_KEY",
+            "FREELLMAPI_MODEL"
         )
     }
 

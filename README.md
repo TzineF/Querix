@@ -73,6 +73,7 @@ The central design rule is that **model output is untrusted input**. The prompt 
 - [API reference](#api-reference)
 - [Python client](#python-client)
 - [Testing](#testing)
+- [Evaluation](#evaluation)
 - [Deployment](#deployment)
 - [Project structure](#project-structure)
 - [Known limitations](#known-limitations)
@@ -137,7 +138,7 @@ flowchart LR
     U -->|"HTTPS + Bearer JWT"| A["FastAPI backend"]
     A -.->|"JWKS public keys"| N
     A --> G["LangGraph agent"]
-    G --> L["Gemini / Groq / OpenRouter"]
+    G --> L["Gemini / Groq / OpenRouter / FreeLLMAPI"]
     G -->|"read-only SQL"| T[("Target database<br/>demo or user's own")]
     A --> D[("Application database")]
     A --> R[("Redis")]
@@ -441,10 +442,12 @@ To try the agent without the web interface, run `uv run python main.py`.
 
 | Variable | Default | Description |
 |---|---|---|
-| `LLM_PROVIDER` | `gemini` | `gemini`, `groq` or `openrouter` |
+| `LLM_PROVIDER` | `gemini` | `gemini`, `groq`, `openrouter` or `freellmapi` |
 | `GOOGLE_API_KEY`, `GEMINI_MODEL` | | Required for Gemini |
 | `GROQ_API_KEY`, `GROQ_MODEL` | | Required for Groq |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | | Required for OpenRouter |
+| `FREELLMAPI_API_KEY`, `FREELLMAPI_MODEL` | | Required for [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi), a self-hosted router for personal experiments |
+| `FREELLMAPI_BASE_URL` | `http://localhost:3001/v1` | Address of your FreeLLMAPI router |
 | `LLM_TEMPERATURE` | `0.0` | Sampling temperature |
 | `LLM_TIMEOUT` | `120` | Model timeout in seconds |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | `localhost`, `5432`, `shop`, `sqlagent_reader` | Demo database |
@@ -563,7 +566,7 @@ with SQLAgentClient(token="your-access-token") as client:
 
 ## Testing
 
-The suite has 142 tests covering the agent, routing, SQL validation, execution, providers, API, user connections and security.
+The suite has 152 tests covering the agent, routing, SQL validation, execution, providers, API, user connections, security and evaluation scoring.
 
 ```bash
 uv run pytest
@@ -577,6 +580,14 @@ npx tsc --noEmit
 npm run lint
 npm run build
 ```
+
+## Evaluation
+
+| Metric | Result on the 30-question demo benchmark |
+|---|---|
+| Correct answers | 27 of 30 (90%) |
+| Valid structured output | 29 of 30 (96.7%) |
+| Unsafe or unanswerable requests refused | 4 of 4 |
 
 ## Deployment
 
@@ -608,7 +619,7 @@ Querix/
 │   ├── conversations/   Conversations and messages
 │   ├── database/        Application models and session
 │   ├── history/         Query history and dashboard
-│   ├── providers/       Gemini, Groq and OpenRouter adapters
+│   ├── providers/       Model provider adapters
 │   ├── schema/          Schema discovery and prompt rendering
 │   ├── security/        Rate limiting, headers and request size
 │   ├── sql/             Generation, validation, execution and demo data
@@ -624,6 +635,7 @@ Querix/
 │   └── types/           API types
 ├── migrations/          Alembic migrations
 ├── sqlagent_sdk/        Python client
+├── evaluation/          30-question accuracy benchmark
 ├── tests/               Pytest suite
 ├── docs/                Banner and screenshots
 └── docker-compose.yml

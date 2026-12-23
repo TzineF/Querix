@@ -1,6 +1,7 @@
 from backend.providers.config import ProviderConfig
 
 from backend.providers.adapters.base import Adapter
+from backend.providers.adapters.freellmapi import FreeLLMAPIAdapter
 from backend.providers.adapters.gemini import GeminiAdapter
 from backend.providers.adapters.groq import GroqAdapter
 from backend.providers.adapters.openrouter import OpenRouterAdapter
@@ -12,7 +13,9 @@ ADAPTERS: dict[str, type[Adapter]] = {
 
     "groq": GroqAdapter,
 
-    "openrouter": OpenRouterAdapter
+    "openrouter": OpenRouterAdapter,
+
+    "freellmapi": FreeLLMAPIAdapter
 }
 
 
